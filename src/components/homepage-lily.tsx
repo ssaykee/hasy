@@ -1,7 +1,7 @@
 /** Whole curved petals morph continuously; no raster fragments or frame swap. */
 export function HomepageLily() {
   return <span className="hero-art hero-lily-frame home-interactive-lily" aria-hidden="true">
-    <img className="home-lily-mobile" src="/hasy-lily.png" alt="" width="1536" height="1024"/>
+    <img className="home-lily-mobile" src={`${import.meta.env.BASE_URL}hasy-lily.png`} alt="" width="1536" height="1024"/>
     <svg className="home-lily-drawing" viewBox="0 0 602 697" focusable="false">
       <g fill="none" stroke="#ac8cb5" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round">
         <path d="M213 692 C256 615 301 547 301 400"/>

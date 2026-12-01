@@ -58,9 +58,9 @@ function AuthGate() {
   }
   if (user) return <App user={user} onLogout={logout} authError={error}/>;
   return <div className="login-screen"><HomepageBackground/><main className="login-page"><div className="login-scene">
-    <img className="collection-logo login-logo" src="/hasy-logo.png" alt="Hasy" width="2172" height="724"/>
-    <span className="hero-art hero-cat-frame login-cat" aria-hidden="true"><img src="/hasy-cat.png" alt="" width="1774" height="887"/></span>
-    <span className="hero-art hero-lily-frame login-lily" aria-hidden="true"><img src="/hasy-lily.png" alt="" width="1536" height="1024"/></span>
+    <img className="collection-logo login-logo" src={`${import.meta.env.BASE_URL}hasy-logo.png`} alt="Hasy" width="2172" height="724"/>
+    <span className="hero-art hero-cat-frame login-cat" aria-hidden="true"><img src={`${import.meta.env.BASE_URL}hasy-cat.png`} alt="" width="1774" height="887"/></span>
+    <span className="hero-art hero-lily-frame login-lily" aria-hidden="true"><img src={`${import.meta.env.BASE_URL}hasy-lily.png`} alt="" width="1536" height="1024"/></span>
     <Card className="panel login-card">
     <h1>Добро пожаловать!</h1>
     <p className="muted login-caption">Твои слова ждут тебя. Как тебя зовут?</p>
@@ -128,7 +128,7 @@ function App({ user, onLogout, authError }: { user: AuthSession; onLogout: () =>
   }
   return <>
     {((screen !== 'set' && screen !== 'training') || problem) && <ProfileMenu name={user.name} onLogout={onLogout}/>}
-    {(screen === 'result' || problem) && <div className="header-inner"><img className="brand-logo" src="/hasy-logo.png" alt="Hasy" width="2172" height="724"/></div>}
+    {(screen === 'result' || problem) && <div className="header-inner"><img className="brand-logo" src={`${import.meta.env.BASE_URL}hasy-logo.png`} alt="Hasy" width="2172" height="724"/></div>}
     <HomepageBackground animated={screen === 'sets' && !problem}/>
     <main className={!problem ? screen === 'sets' ? 'collection-page' : screen === 'set' || screen === 'training' ? 'set-page' : undefined : undefined}>
       {authError && <Alert variant="destructive" role="alert" className="error">{authError}</Alert>}
@@ -141,9 +141,9 @@ function App({ user, onLogout, authError }: { user: AuthSession; onLogout: () =>
       </section> : <>
       {screen === 'sets' && <>
         <section className="collection-hero" aria-labelledby="collection-title">
-          <span className="hero-art hero-cat-frame home-interactive-cat" aria-hidden="true"><img className="home-cat-sleeping" src="/hasy-cat.png" alt="" width="1774" height="887"/><img className="home-cat-awake" src="/hasy-cat-awake.png" alt="" width="1774" height="887"/></span>
+          <span className="hero-art hero-cat-frame home-interactive-cat" aria-hidden="true"><img className="home-cat-sleeping" src={`${import.meta.env.BASE_URL}hasy-cat.png`} alt="" width="1774" height="887"/><img className="home-cat-awake" src={`${import.meta.env.BASE_URL}hasy-cat-awake.png`} alt="" width="1774" height="887"/></span>
           <HomepageLily/>
-          <h1 id="collection-title"><img className="collection-logo" src="/hasy-logo.png" alt="Hasy" width="2172" height="724"/></h1>
+          <h1 id="collection-title"><img className="collection-logo" src={`${import.meta.env.BASE_URL}hasy-logo.png`} alt="Hasy" width="2172" height="724"/></h1>
           <p className="collection-description">Карточки для изучения иностранных слов</p>
           <Button className="min-h-12 rounded-[16px] px-6 text-base" onClick={() => setEditor({ kind: 'set' })}><Plus aria-hidden="true"/>Создать набор</Button>
         </section>
@@ -172,7 +172,7 @@ function App({ user, onLogout, authError }: { user: AuthSession; onLogout: () =>
       {screen === 'set' && set && <>
         <nav className="set-nav" aria-label="Навигация набора">
           <NavigationButton className="mb-0 px-2 py-2 text-xs sm:px-4 sm:py-3 sm:text-sm" onClick={() => setScreen('sets')}>Все наборы</NavigationButton>
-          <img className="set-nav-logo" src="/hasy-logo.png" alt="Hasy" width="2172" height="724"/>
+          <img className="set-nav-logo" src={`${import.meta.env.BASE_URL}hasy-logo.png`} alt="Hasy" width="2172" height="724"/>
           <ProfileMenu name={user.name} onLogout={onLogout}/>
         </nav>
         <section className="panel set-overview" aria-labelledby="set-title">
@@ -187,7 +187,7 @@ function App({ user, onLogout, authError }: { user: AuthSession; onLogout: () =>
       {screen === 'training' && set && session[index] && <>
         <nav className="set-nav" aria-label="Навигация тренировки">
           <NavigationButton className="mb-0 px-2 py-2 text-xs leading-tight sm:px-4 sm:py-3 sm:text-sm sm:leading-[1.6]" onClick={() => { setScreen('set'); setSession([]); }}>Выйти из тренировки</NavigationButton>
-          <img className="set-nav-logo" src="/hasy-logo.png" alt="Hasy" width="2172" height="724"/>
+          <img className="set-nav-logo" src={`${import.meta.env.BASE_URL}hasy-logo.png`} alt="Hasy" width="2172" height="724"/>
           <ProfileMenu name={user.name} onLogout={onLogout}/>
         </nav>
         <div className="training"><div className="training-intro"><p className="eyebrow">{set.title}</p><h1>Карточка {index + 1} из {session.length}</h1><p className="muted">Вспомните перевод, затем проверьте себя</p></div>

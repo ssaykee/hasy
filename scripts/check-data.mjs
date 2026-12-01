@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { stripTypeScriptTypes } from 'node:module';
+import { parseAst, transformWithOxc } from 'vite';
 
 const moduleUrl = source => `data:text/javascript;base64,${Buffer.from(stripTypeScriptTypes(source)).toString('base64')}`;
 const dataUrl = moduleUrl(await readFile(new URL('../src/data.ts', import.meta.url), 'utf8'));
@@ -132,5 +133,133 @@ test('legacy en/ar retain ratings, progress and word layout through v2', () => {
     assert.equal(set.words[0].term, old.words[0].term); assert.equal(progress(set).known, 1);
     assert.equal(removeWord(set, set.words[0].id).words.length, old.words.length - 1);
   }
+});
+
+test('progress for empty and three-word sets rounds to 0%, 33%, 67%, and 100%', () => {
+  const [first, second] = legacy.sets[0].words;
+  const third = { id: 'en-word-3', term: 'book', translation: 'книга', status: 'new' };
+  const empty = { ...legacy.sets[0], words: [] };
+  assert.deepEqual(progress(empty), { known: 0, percent: 0 });
+
+  const oneKnown = { ...empty, words: [first, second, third] };
+  const twoKnown = rateWord(oneKnown, second.id, 'known');
+  const allKnown = rateWord(twoKnown, third.id, 'known');
+  assert.deepEqual(progress(oneKnown), { known: 1, percent: 33 });
+  assert.deepEqual(progress(twoKnown), { known: 2, percent: 67 });
+  assert.deepEqual(progress(allKnown), { known: 3, percent: 100 });
+  assert.deepEqual(progress(rateWord(allKnown, first.id, 'repeat')), { known: 2, percent: 67 });
+});
+
+// Load the real editor in isolation and drive its field and submit handlers without a DOM.
+const { code: mainJs } = await transformWithOxc(
+  await readFile(new URL('../src/main.tsx', import.meta.url), 'utf8'),
+  'main.tsx', { jsx: { runtime: 'classic' } },
+);
+const editorDeclaration = parseAst(mainJs).body.find(node =>
+  node.type === 'FunctionDeclaration' && node.id.name === 'EditorDialog');
+assert.ok(editorDeclaration, 'EditorDialog must exist');
+const editorJs = mainJs.slice(editorDeclaration.start, editorDeclaration.end);
+const createEditor = new Function(
+  'React', 'useState', 'putWord', 'Dialog', 'DialogContent', 'DialogTitle', 'Label', 'Input',
+  'ArabicInput', 'Button', editorJs + '\nreturn EditorDialog;',
+);
+
+function submitWord(set, id, fields) {
+  const state = [];
+  const controls = new Map();
+  let hook = 0;
+  let saved;
+  const React = {
+    createElement(type, props) {
+      if (type === 'form') controls.set('form', props);
+      if (props?.id) controls.set(props.id, props);
+    },
+  };
+  const renderEditor = createEditor(React, initial => {
+    const index = hook++;
+    if (index === state.length) state.push(initial);
+    return [state[index], value => { state[index] = value; }];
+  }, putWord, 'Dialog', 'DialogContent', 'DialogTitle', 'Label', 'Input', 'ArabicInput', 'Button');
+  const props = {
+    editor: { kind: 'word', id }, data: { version: 2, sets: [set] }, set,
+    onSave(next) { saved = next; },
+  };
+  renderEditor(props);
+  const term = controls.get('term');
+  if (set.language === 'ar') term.onValueChange(fields.term);
+  else term.onChange({ target: { value: fields.term } });
+  controls.get('translation').onChange({ target: { value: fields.translation } });
+  hook = 0;
+  renderEditor(props);
+  controls.get('form').onSubmit({ preventDefault() {} });
+  assert.ok(validData(saved), 'editor must save v2 data with unique IDs');
+  return saved.sets[0];
+}
+
+test('ordinary word submission appends or replaces by ID and updates ratings', () => {
+  for (const [source, term, changedTerm] of [
+    [legacy.sets[0], 'book', 'notebook'],
+    [legacy.sets[1], 'كتاب', 'دفتر'],
+  ]) {
+    const { language } = source;
+    const added = submitWord(source, undefined, { term: ` ${term} `, translation: ' книга ' });
+    const word = added.words.at(-1);
+    assert.deepEqual(added.words, [...source.words, { id: word.id, term, translation: 'книга', status: 'new' }], language);
+
+    // Keep a following word so removing and appending the edited word would break the order.
+    const rated = rateWord({ ...added, words: [word, ...source.words] }, word.id, 'known');
+    const unchanged = submitWord(rated, word.id, { term: ` ${term} `, translation: ' книга ' });
+    assert.deepEqual(unchanged.words, rated.words, language);
+    for (const fields of [
+      { term: changedTerm, translation: 'книга' },
+      { term, translation: 'книжка' },
+    ]) {
+      const edited = submitWord(rated, word.id, fields);
+      assert.deepEqual(edited.words, [{ id: word.id, ...fields, status: 'new' }, ...source.words], language);
+    }
+    assert.throws(() => putWord(rated, { id: 'mixed-word', ru: 'книга', en: 'book', ar: 'كتاب', status: 'new' }));
+  }
+});
+
+test('first v2 write fails without reporting success, then examples persist on retry', () => {
+  const s = storage({});
+  const before = [...s.values];
+  const setItem = s.setItem.bind(s);
+  const attempts = [];
+  s.setItem = (key, value) => {
+    assert.equal(key, 'hasy:v2');
+    attempts.push(key);
+    if (attempts.length === 1) throw new DOMException('Storage quota exceeded', 'QuotaExceededError');
+    setItem(key, value);
+  };
+
+  const failed = loadData(s);
+  assert.equal(failed.problem, 'unavailable');
+  assert.ok(failed.error.trim());
+  assert.deepEqual(failed.data, { version: 2, sets: [] });
+  assert.deepEqual(attempts, ['hasy:v2']);
+  assert.deepEqual([...s.values], before);
+
+  const recovered = loadData(s);
+  assert.equal(recovered.problem, null);
+  assert.equal(recovered.error, '');
+  assert.ok(validData(recovered.data));
+  assert.deepEqual(recovered.data.sets.map(({ title, language, words }) => ({
+    title, language, words: words.map(({ term, translation, status }) => [term, translation, status]),
+  })), [
+    { title: 'Путешествия', language: 'en', words: [
+      ['airport', 'аэропорт', 'new'], ['ticket', 'билет', 'new'], ['hotel', 'отель', 'new'],
+      ['street', 'улица', 'new'], ['water', 'вода', 'new'],
+    ] },
+    { title: 'Первые слова', language: 'ar', words: [
+      ['مرحبا', 'привет', 'new'], ['شكرا', 'спасибо', 'new'], ['بيت', 'дом', 'new'],
+      ['كتاب', 'книга', 'new'], ['ماء', 'вода', 'new'],
+    ] },
+  ]);
+  assert.deepEqual(JSON.parse(s.getItem('hasy:v2')), recovered.data);
+  assert.deepEqual(loadData(s), recovered);
+  assert.deepEqual(attempts, ['hasy:v2', 'hasy:v2']);
+  assert.deepEqual(s.writes, ['hasy:v2']);
+  assert.deepEqual([...s.values].filter(([key]) => key !== 'hasy:v2'), before);
 });
 console.log(`${count} data/storage checks passed.`);

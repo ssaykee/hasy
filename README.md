@@ -25,16 +25,20 @@ React, TypeScript, Vite, Tailwind CSS и компоненты shadcn/Base UI. П
 
 ## Автоматические проверки
 
-Из корня проекта выполните:
-
-```sh
-node scripts/check-data.mjs
-node scripts/check-auth.mjs
-node scripts/check-arabic-input.mjs
-node scripts/check-collection-reveal.mjs
-```
+Команда `npm test` из корня проекта запускает четыре проверочных скрипта.
 
 Скрипты проверяют модель данных, миграцию и сохранение, демонстрационную сессию, арабский ввод и анимацию появления карточек. Они работают с тестовыми данными и имитациями браузерных API.
+
+## CI/CD и хостинг
+
+- **GitHub Pages** публикует содержимое `dist/` по пути `/hasy/`. Ожидаемый адрес после первой успешной публикации — [ssaykee.github.io/hasy/](https://ssaykee.github.io/hasy/).
+- **Netlify** использует обычную сборку с базовым путём `/`. Такой же путь используется по умолчанию при локальной разработке и сборке. [Открыть Hasy на Netlify](https://hasy.netlify.app/).
+
+GitHub Actions запускает `npm ci`, `npm test`, `npx tsc --noEmit` и production-сборку при push в `main` и при pull request. Workflow задаёт `GITHUB_PAGES=true` на шаге сборки. Успешный запуск после push в `main` загружает `dist/` и публикует его в окружение `github-pages`. Pull request проходит только проверки и сборку.
+
+Перед первой публикацией выберите **GitHub Actions** в **Settings → Pages → Build and deployment → Source**. После появления workflow в `main` результат запуска будет виден на вкладке **Actions**. [Настройка источника публикации GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+
+У Netlify и GitHub Pages разные домены, поэтому у каждого сайта собственная коллекция и сессия в `localStorage`.
 
 ## Данные и демонстрационный вход
 
