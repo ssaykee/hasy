@@ -16,6 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      pages_index_sha256: ${{ steps.pages-build.outputs.index_sha256 }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
@@ -30,7 +32,12 @@ jobs:
       - run: npm test
       - run: npx tsc --noEmit
       - name: Build for GitHub Pages
-        run: npm run build
+        id: pages-build
+        shell: bash
+        run: |
+          npm run build
+          checksum=$(sha256sum dist/index.html)
+          printf 'index_sha256=%s\n' "${checksum%% *}" >> "$GITHUB_OUTPUT"
         env:
           GITHUB_PAGES: 'true'
       - name: Upload Pages artifact
@@ -55,3 +62,40 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  smoke:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci
+      - name: Install Chromium and its dependencies
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Check the published GitHub Pages site
+        id: playwright
+        env:
+          PAGES_INDEX_SHA256: ${{ needs.build.outputs.pages_index_sha256 }}
+        run: |
+          test -n "$PAGES_INDEX_SHA256"
+          npm run test:smoke
+      - name: Upload Playwright report and traces
+        if: failure() && steps.playwright.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: pages-smoke-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

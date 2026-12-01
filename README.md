@@ -12,7 +12,7 @@ Hasy — веб-приложение для изучения английски�
 
 ## Стек и локальный запуск
 
-React, TypeScript, Vite, Tailwind CSS и компоненты shadcn/Base UI. Публичная версия размещена на Netlify.
+React, TypeScript, Vite, Tailwind CSS и компоненты shadcn/Base UI.
 
 Для разработки, сборки и проверочных скриптов используйте **Node.js 24.x** и поставляемый с ним npm. Скрипты используют встроенную поддержку TypeScript в Node.js.
 
@@ -29,14 +29,16 @@ React, TypeScript, Vite, Tailwind CSS и компоненты shadcn/Base UI. П
 
 Скрипты проверяют модель данных, миграцию и сохранение, демонстрационную сессию, арабский ввод и анимацию появления карточек. Они работают с тестовыми данными и имитациями браузерных API.
 
+Команда `npm run test:smoke` запускает Playwright в Chromium против опубликованного GitHub Pages. Перед первым локальным запуском установите браузер командой `npx playwright install --only-shell chromium`. Smoke-тест проверяет загрузку приложения, вход, создание набора и слова, тренировку и восстановление данных после перезагрузки. Playwright создаёт отдельный браузерный контекст с вымышленными данными.
+
 ## CI/CD и хостинг
 
-- **GitHub Pages** публикует содержимое `dist/` по пути `/hasy/`. Ожидаемый адрес после первой успешной публикации — [ssaykee.github.io/hasy/](https://ssaykee.github.io/hasy/).
+- **GitHub Pages** публикует содержимое `dist/` по пути `/hasy/`. [Открыть Hasy на GitHub Pages](https://ssaykee.github.io/hasy/).
 - **Netlify** использует обычную сборку с базовым путём `/`. Такой же путь используется по умолчанию при локальной разработке и сборке. [Открыть Hasy на Netlify](https://hasy.netlify.app/).
 
-GitHub Actions запускает `npm ci`, `npm test`, `npx tsc --noEmit` и production-сборку при push в `main` и при pull request. Workflow задаёт `GITHUB_PAGES=true` на шаге сборки. Успешный запуск после push в `main` загружает `dist/` и публикует его в окружение `github-pages`. Pull request проходит только проверки и сборку.
+GitHub Actions запускает `npm ci`, `npm test`, `npx tsc --noEmit` и production-сборку при push в `main` и при pull request. Workflow задаёт `GITHUB_PAGES=true` на шаге сборки. После успешной сборки push в `main` запускает публикацию `dist/` в окружение `github-pages`, затем smoke-тест публичного сайта.
 
-Перед первой публикацией выберите **GitHub Actions** в **Settings → Pages → Build and deployment → Source**. После появления workflow в `main` результат запуска будет виден на вкладке **Actions**. [Настройка источника публикации GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+Smoke-тест ждёт до 30 секунд, пока опубликованный `index.html` совпадёт с контрольной суммой сборки. При ошибке задание завершается с ошибкой, а HTML-отчёт и trace сохраняются во вкладке **Actions** в артефакте `pages-smoke-report` на 7 дней. Pull request проходит только проверки и сборку.
 
 У Netlify и GitHub Pages разные домены, поэтому у каждого сайта собственная коллекция и сессия в `localStorage`.
 
