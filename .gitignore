@@ -1,0 +1,64 @@
+# Зависимости и результаты сборки
+node_modules/
+/dist/
+/build/
+/.netlify/
+
+# Локальные настройки и секреты
+.env
+.env.*
+!.env.example
+*.local
+*.local.*
+/.npmrc
+/secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Логи и временные файлы
+*.log
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+/.cache/
+/tmp/
+/temp/
+.DS_Store
+Thumbs.db
+
+# Отчёты и артефакты браузерных тестов
+/playwright-report/
+/blob-report/
+/test-results/
+/playwright/.cache/
+/playwright/.auth/
+*.har
+
+# Локальные архивы, выгрузки и резервные копии
+/backup/
+/backups/
+/exports/
+/localStorage/
+*localstorage*.json
+*localStorage*.json
+*.bak
+*.backup
+*.dump
+*.zip
+*.7z
+*.rar
+*.tar
+*.tar.gz
+*.tgz
+
+# Рабочие визуальные материалы
+/references/
+/*.jpg
+/*.jpeg
+/*.JPG
+/*.JPEG
+/screenshots/
